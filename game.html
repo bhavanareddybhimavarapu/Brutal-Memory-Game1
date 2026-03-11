@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEO-MATCH PRO</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --bg: #3498DB; --yellow: #F4D03F; --green: #2ECC71; --red: #FF5C5C; --white: #FFFFFF; --black: #000000; }
+        body { background-color: var(--bg); font-family: 'Arial Black', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .game-container { background: #FF90E8; padding: 30px; border: 6px solid var(--black); box-shadow: 15px 15px 0px var(--black); display: flex; flex-direction: column; align-items: center; max-width: 450px; width: 90%; }
+        h1 { font-size: 3rem; margin: 0 0 20px 0; color: var(--white); -webkit-text-stroke: 2px var(--black); text-shadow: 4px 4px 0px var(--black); }
+        .stats { display: flex; gap: 15px; margin-bottom: 25px; }
+        .stat-box { background: var(--yellow); padding: 10px 15px; border: 4px solid var(--black); box-shadow: 4px 4px 0px var(--black); font-weight: bold; }
+        #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; }
+        .card { aspect-ratio: 1/1; background-color: var(--white); border: 4px solid var(--black); box-shadow: 5px 5px 0px var(--black); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; cursor: pointer; transition: 0.1s; user-select: none; }
+        .hidden { background-color: var(--red) !important; color: transparent !important; }
+        .matched { background-color: var(--green) !important; transform: scale(0.95); box-shadow: 2px 2px 0px var(--black); }
+        button { margin-top: 30px; background: var(--white); padding: 15px 30px; font-family: 'Arial Black', sans-serif; font-size: 1.2rem; border: 4px solid var(--black); box-shadow: 6px 6px 0px var(--black); cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>NEO-MATCH</h1>
+        <div class="stats">
+            <div class="stat-box">MOVES: <span id="moves">0</span></div>
+            <div class="stat-box">BEST: <span id="best">—</span></div>
+        </div>
+        <div id="grid"></div>
+        <button onclick="startGame()">RESTART GAME</button>
+    </div>
+
+    <script>
+        const grid = document.getElementById('grid');
+        const movesEl = document.getElementById('moves');
+        const bestEl = document.getElementById('best');
+        const emojis = ['🍄', '🍄', '🚀', '🚀', '👻', '👻', '🍕', '🍕', '🎸', '🎸', '💎', '💎'];
+        let flipped = [], matched = 0, moves = 0, locked = false;
+
+        function startGame() {
+            grid.innerHTML = ''; flipped = []; matched = 0; moves = 0; locked = false; movesEl.textContent = 0;
+            bestEl.textContent = localStorage.getItem('bestScore') || "—";
+            
+            // Randomize
+            const gameEmojis = [...emojis].sort(() => Math.random() - 0.5);
+
+            gameEmojis.forEach(e => {
+                const card = document.createElement('div');
+                card.className = 'card hidden'; // Start hidden
+                card.innerHTML = e;
+                card.onclick = () => flip(card);
+                grid.appendChild(card);
+            });
+        }
+
+        function flip(card) {
+            if (locked || card.classList.contains('matched') || !card.classList.contains('hidden')) return;
+            card.classList.remove('hidden'); 
+            flipped.push(card);
+            if (flipped.length === 2) {
+                moves++; movesEl.textContent = moves; locked = true;
+                setTimeout(checkMatch, 800);
+            }
+        }
+
+        function checkMatch() {
+            if (flipped[0].innerHTML === flipped[1].innerHTML) {
+                flipped.forEach(c => c.classList.add('matched')); matched++;
+                if (matched === 6) {
+                    confetti({ particleCount: 200, spread: 90 });
+                    let best = localStorage.getItem('bestScore');
+                    if (!best || moves < parseInt(best)) {
+                        localStorage.setItem('bestScore', moves);
+                        bestEl.textContent = moves;
+                    }
+                }
+            } else { flipped.forEach(c => c.classList.add('hidden')); }
+            flipped = []; locked = false;
+        }
+        startGame();
+    </script>
+</body>
+</html>
